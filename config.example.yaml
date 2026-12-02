@@ -1,0 +1,93 @@
+server:
+  listen: ":9686"
+  metrics_path: "/metrics"
+  metric_prefix: ""          # Optional prefix added to all tag metrics (e.g. "plant")
+  log_level: "info"          # debug, info, warn, error
+
+opcua:
+  - name: "plc-line1"
+    endpoint: "opc.tcp://10.0.0.10:4840"
+    # Optional security & authentication:
+    # security_policy: "Basic256Sha256"
+    # security_mode: "SignAndEncrypt"
+    # username: "exporter"
+    # password: "secret"
+    # cert_file: "/etc/iiot-exporter/client.crt"
+    # key_file: "/etc/iiot-exporter/client.key"
+    publish_interval: 1s     # Subscription publish interval (notifications sent on change)
+    reconnect_interval: 5s
+    tags:
+      - node_id: "ns=2;s=Line1.Oven.Temperature"
+        name: "oven_temperature_celsius"
+        help: "Current oven temperature in Celsius"
+        type: "gauge"
+        divide_by: 10        # e.g. raw PLC value 803 -> 80.3 (also supports scale and offset)
+        labels:
+          line: "1"
+          area: "baking"
+
+      - node_id: "ns=2;s=Line1.PartsProduced"
+        name: "parts_produced_total"
+        help: "Total parts produced on the line"
+        type: "counter"
+        labels:
+          line: "1"
+
+      # Multiple tags can share one OPC UA node (e.g. extracting bits from a status word)
+      - node_id: "ns=2;s=Line1.AlarmWord"
+        extract_bit: 0
+        name: "alarm_emergency_stop"
+        help: "Emergency stop active (1 = tripped, 0 = normal)"
+        type: "gauge"
+        labels:
+          line: "1"
+
+      - node_id: "ns=2;s=Line1.AlarmWord"
+        extract_bit: 3
+        name: "alarm_overheat"
+        help: "Overheat alarm active (1 = tripped, 0 = normal)"
+        type: "gauge"
+        labels:
+          line: "1"
+
+mqtt:
+  - name: "factory-broker"
+    broker: "tcp://10.0.0.20:1883"
+    client_id: "iiot-exporter-factory"
+    # username: "exporter"
+    # password: "secret"
+    qos: 1
+    keep_alive: 30s
+    reconnect_interval: 5s
+    # Optional TLS:
+    # tls:
+    #   ca_file: "/etc/iiot-exporter/ca.crt"
+    #   cert_file: "/etc/iiot-exporter/client.crt"
+    #   key_file: "/etc/iiot-exporter/client.key"
+    #   insecure_skip_verify: false
+    tags:
+      # Plain numeric payload (e.g. "42.7")
+      - topic: "factory/line2/oven/temp"
+        name: "oven_temperature_celsius"
+        help: "Current oven temperature in Celsius"
+        type: "gauge"
+        labels:
+          line: "2"
+          area: "baking"
+
+      # JSON payload with dot-separated path (e.g. {"metrics":{"power_kw":18.4,"parts":512}})
+      - topic: "factory/line2/telemetry"
+        json_path: "metrics.power_kw"
+        name: "line_power_kilowatts"
+        help: "Instantaneous line power draw in kW"
+        type: "gauge"
+        labels:
+          line: "2"
+
+      - topic: "factory/line2/telemetry"
+        json_path: "metrics.parts"
+        name: "parts_produced_total"
+        help: "Total parts produced on the line"
+        type: "counter"
+        labels:
+          line: "2"
