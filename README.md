@@ -53,3 +53,14 @@ Endpoints:
 go test ./...
 go build -o iiot-exporter ./cmd/iiot-exporter
 ```
+
+## Docker Compose
+
+```bash
+cp config.example.yaml config.yaml
+# Edit config.yaml with your OPC UA endpoints and/or MQTT brokers
+
+docker compose up -d --build
+docker compose logs -f
+```
+

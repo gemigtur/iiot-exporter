@@ -1,0 +1,15 @@
+services:
+  iiot-exporter:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: iiot-exporter
+    restart: unless-stopped
+    ports:
+      - "9686:9686"
+    volumes:
+      - ./config.yaml:/etc/iiot-exporter/config.yaml:ro
+      # Uncomment if using OPC UA or MQTT TLS certificates:
+      # - ./certs:/etc/iiot-exporter/certs:ro
+    # Uncomment to override log level:
+    # command: ["-config", "/etc/iiot-exporter/config.yaml", "-log-level", "debug"]
