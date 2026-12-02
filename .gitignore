@@ -1,6 +1,6 @@
 # Binaries
-iiot-exporter
-iiot-exporter.exe*
+/iiot-exporter
+/iiot-exporter.exe
 
 # Local config
 config.yaml
